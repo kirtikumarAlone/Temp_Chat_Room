@@ -1,0 +1,27 @@
+{
+  "name": "temp_chat_room",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "��#\u0000 \u0000T\u0000e\u0000m\u0000p\u0000_\u0000C\u0000h\u0000a\u0000t\u0000_\u0000R\u0000o\u0000o\u0000m\u0000\r\u0000 \u0000",
+  "main": "index.js",
+  "scripts": {
+    "dev": "tsc -b && node ./dist/index.js"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kirtikumarAlone/Temp_Chat_Room.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/kirtikumarAlone/Temp_Chat_Room/issues"
+  },
+  "homepage": "https://github.com/kirtikumarAlone/Temp_Chat_Room#readme",
+  "dependencies": {
+    "@types/ws": "^8.18.1",
+    "typescript": "^5.9.3",
+    "ws": "^8.19.0"
+  }
+  
+}
