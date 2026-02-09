@@ -41,27 +41,48 @@ interface NewMessage {
     };
 }
 
-const user = new Map<WebSocket, {userId:string, username:string}>();
-const room = new Map<string, Set<WebSocket>>();
+const users = new Map<WebSocket, {userId:string, username:string}>();
+const room = new Map<string, {
+    token:string;
+    createdId:string;
+    member:Set<WebSocket>
+    }>();
 
 wss.on("connection",(socket)=>{
     console.log("New Connection");
     socket.on("message",(data:string)=>{
         const message = JSON.parse(data);
+        
+        function generateID(){
+            return Math.random().toString(36)
+        }
 
         switch (message.event){
             case 'join':
-                const userId = Date.now().toString();
-                user.set(socket,{userId ,username:message.data.username})
+                const userId = generateID();
+                users.set(socket,{userId ,username:message.data.username})
                 socket.send(JSON.stringify({event : 'joined', data: {userId}}))
                 break
             
-            case 'joined-room':
-                const roomId = message.data.rooId;
-                if(!room.has(roomId)) room.set(roomId, new Set());
-                room.get(roomId)!.add(socket)
-
-                const roomUsers = Array.from(room.get(roomId)!).map(sok => user.get(sok)?.userId).filter(Boolean)
+            case 'create-room' :
+                const user = users.get(socket);
+                if(!user) return ;
+                const roomId = generateID();
+                const token = generateID(); 
+                room.set(roomId,{
+                    token,
+                    createdId:user.userId,
+                    member:new Set([socket])
+                });
+                socket.send(JSON.stringify({
+                    event:'room-created',
+                    data:{roomId, token}
+                }));
+                socket.send(JSON.stringify({
+                    event:'room-data',
+                    data:{roomId, users: [user.userId]}
+                }))
+                break;          
         }
         
     })
