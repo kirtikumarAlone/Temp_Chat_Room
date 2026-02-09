@@ -1,91 +1,69 @@
+import { JsxEmit } from "typescript";
 import WebSocket,{ WebSocketServer } from "ws"
 
 const wss = new WebSocketServer({ port: 8080 });
 
-interface  join {
-    event:'join'
-    data:{
-        username:string
-    };
+interface Message{
+    type:string;
+    roomId?:string;
+    message?:string;
+
 }
 
-interface joined {
-    event:"joined-room"
-    data:{
-        userId:string
-    };
+interface Room{
+    client:Set<WebSocket>
 }
 
-interface roomData {
-    event:"Room-Data"
-    data:{
-        roomid:string,
-        users:[]
-    };
-}
+const rooms = new Map<string, Room>();
 
-interface sendMessage {
-    event:"message"
-    data:{
-        roomid:string
-        text:string
-    };
-}
-
-interface NewMessage {
-    event: "message"
-    data:{
-        roomId:string;
-        userId:string;
-        text:string
-    };
-}
-
-const users = new Map<WebSocket, {userId:string, username:string}>();
-const room = new Map<string, {
-    token:string;
-    createdId:string;
-    member:Set<WebSocket>
-    }>();
-
-wss.on("connection",(socket)=>{
+wss.on("connection",(ws:WebSocket)=>{
     console.log("New Connection");
-    socket.on("message",(data:string)=>{
-        const message = JSON.parse(data);
+    ws.on("message",(data:WebSocket.Data)=>{
+        const mesg = JSON.parse(data.toString());
+        if(mesg.type == 'create' && mesg.roomId){
+            const roomId = mesg.roomId;
+            rooms.set(roomId, {client: new Set()});
+            rooms.get(roomId)!.client.add(ws);
+            (ws as any).roomId = roomId;
+            console.log(`the come created and room id is ${roomId}`)
+            ws.send(JSON.stringify({
+                type: "created",
+                roomId:roomId
+            }));
+        };
         
-        function generateID(){
-            return Math.random().toString(36)
+        if(mesg.type == 'join' && mesg.roomId){
+            const roomId = mesg.roomId;
+            
+            if(rooms.has(roomId)){
+                // rooms.set(roomId,{client: new Set()});
+                rooms.get(roomId)!.client.add(ws);
+                (ws as any).roomId = roomId;
+                console.log(`the user is joinded and room id is ${roomId}`)
+                ws.send(JSON.stringify({
+                    type:'joined',
+                    roomId:roomId
+                }))
+            }
         }
 
-        switch (message.event){
-            case 'join':
-                const userId = generateID();
-                users.set(socket,{userId ,username:message.data.username})
-                socket.send(JSON.stringify({event : 'joined', data: {userId}}))
-                break
-            
-            case 'create-room' :
-                const user = users.get(socket);
-                if(!user) return ;
-                const roomId = generateID();
-                const token = generateID(); 
-                room.set(roomId,{
-                    token,
-                    createdId:user.userId,
-                    member:new Set([socket])
-                });
-                socket.send(JSON.stringify({
-                    event:'room-created',
-                    data:{roomId, token}
-                }));
-                socket.send(JSON.stringify({
-                    event:'room-data',
-                    data:{roomId, users: [user.userId]}
-                }))
-                break;          
+        if(mesg.type == 'chat'){
+            const roomId = (ws as any).roomId;
+            const message = mesg.message;
+            console.log(`the message is ${message}`)
+            if(rooms.has(roomId)){
+                rooms.get(roomId)!.client.forEach(client=>{
+                    client.send(JSON.stringify({
+                        type:'chat',
+                        message:message
+                    }))
+                })
+            }
         }
-        
     })
     
-})
+});
 
+wss.on('close',()=>{
+    console.log("Client Dissconnect");
+});
