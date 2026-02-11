@@ -1,5 +1,6 @@
 import { JsxEmit } from "typescript";
 import WebSocket,{ WebSocketServer } from "ws"
+import errorMonitor from 'ws';
 
 const wss = new WebSocketServer({ port: 8080 });
 
@@ -30,6 +31,12 @@ wss.on("connection",(ws:WebSocket)=>{
                 type: "created",
                 roomId:roomId
             }));
+        }
+        else{
+            ws.send(JSON.stringify({
+                type:"error on user typeing",
+                error:errorMonitor
+            }))
         };
         
         if(mesg.type == 'join' && mesg.roomId){
@@ -45,7 +52,12 @@ wss.on("connection",(ws:WebSocket)=>{
                     roomId:roomId
                 }))
             }
-        }
+        }else{
+            ws.send(JSON.stringify({
+                type:"error on user typeing",
+                error:errorMonitor
+            }))
+        };
 
         if(mesg.type == 'chat'){
             const roomId = (ws as any).roomId;
@@ -59,7 +71,12 @@ wss.on("connection",(ws:WebSocket)=>{
                     }))
                 })
             }
-        }
+        }else{
+            ws.send(JSON.stringify({
+                type:"error on user typeing",
+                error:errorMonitor
+            }))
+        };
     })
     
 });
