@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 
 import './App.css'
 const [message, setMessage ] = useState(["hii","hello"]);
+//@ts-ignore
 const wsRef = useRef();
 function App() {
   useEffect(()=>{
